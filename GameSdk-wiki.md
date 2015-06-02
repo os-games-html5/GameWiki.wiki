@@ -1,6 +1,3 @@
-
-# GameSdk wiki
-
 ### 1. base API
 * **TangSdk.prototype.appendURI**  
   > append one param to URL
