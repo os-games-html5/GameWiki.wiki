@@ -411,3 +411,5 @@
     ]}
    });
 ```
+# How to use sdk
+    1. getInstance `var instance = GameSDK.getInstance();`
