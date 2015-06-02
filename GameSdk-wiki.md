@@ -412,4 +412,10 @@
    });
 ```
 # How to use sdk
-    1. getInstance `var instance = GameSDK.getInstance();`
+``` javascript
+     var instance = GameSDK.getInstance();
+     instance.saveScore(10, function(ret) {
+      
+     });
+     //etc
+```
