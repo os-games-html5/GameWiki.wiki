@@ -1,3 +1,4 @@
+[TOC]
 # GameSdk wiki
 
 ### 1. UTILS API
