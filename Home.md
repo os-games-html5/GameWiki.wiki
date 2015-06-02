@@ -211,23 +211,205 @@
         console.log(JSON.stringify(ret));
     });
 ```
-* **TangSdk.prototype.loadAppData**  
-  > load current appdata for current user
+* **TangSdk.prototype.likeApp**  
+  > inc one like for current app
 
   **Params**  
   - onDone: callback function
 
   **Example**
 ``` javascript
-    saveAppData({foo: 'xxx', bar: 'yyy'}, function(ret) {
-        // ret: {code: 0/-1, message: xxx, data: xxx}
-        console.log(JSON.stringify(ret));
-    });
-    loadAppData(function(ret) {
-        // ret: {code: 0/-1, message: xxx, data: {foo: 'xxx', bar: 'yyy'}}
+    likeApp(function(ret) {
+        // ret: {code: 0/-1, message: xxxx}
         console.log(JSON.stringify(ret));
     });
 ```
+* **TangSdk.prototype.cancelLikeApp**  
+  > dec one like for current app
 
-### 4.
+  **Params**  
+  - onDone: callback function
 
+  **Example**
+``` javascript
+    cancelLikeApp(function(ret) {
+        // ret: {code: 0/-1, message: xxxx}
+        console.log(JSON.stringify(ret));
+    });
+```
+* **TangSdk.prototype.unlikeApp**  
+  > inc one unlike for current app
+
+  **Params**  
+  - onDone: callback function
+
+  **Example**
+``` javascript
+    unlikeApp(function(ret) {
+        // ret: {code: 0/-1, message: xxxx}
+        console.log(JSON.stringify(ret));
+    });
+```
+* **TangSdk.prototype.getHighScore**  
+  > get current rank
+
+  **Params**  
+  - onDone: callback function
+  - limit: limit return records, default 100 
+
+  **Example**
+``` javascript
+    getHighScore(function(ret) {
+        // ret: {code: 0/-1, message: xxxx, data: {
+            userid: 'xxx',
+            name: 'xxx',
+            imgae: 'xxx',
+            gender: '男/女',
+            score : 'xxx',
+            location: 'user comeing from'
+        }}
+        console.log(JSON.stringify(ret));
+    }, 10);
+```
+* **TangSdk.prototype.saveScore**  
+  > save score
+
+  **Params**  
+  - score: game score
+  - onDone: callback function
+
+  **Example**
+``` javascript
+    saveScore(10, function(ret) {
+        // ret: {code: 0/-1, message: xxxx}
+    });
+```
+* **TangSdk.prototype.loadScore**  
+  > load current user play history
+
+  **Params**  
+  - onDone: callback function
+
+  **Example**
+``` javascript
+    loadScore(function(ret) {
+        // ret: {code: 0/-1, message: xxxx, data: {
+          appid: 'xxx', //current appid
+          highScore: 'xxx',
+          scores: [{time: xxx, score: xxx}, [time: yyy, score: xxdasd]]
+       }}
+    });
+```
+* **TangSdk.prototype.getPlayerStatis**  
+  > load current user statis
+
+  **Params**  
+  - onDone: callback function
+
+  **Example**
+``` javascript
+    getPlayerStatis(function(ret) {
+        // ret: {code: 0/-1, message: xxxx, data: {
+        like: 0/1,
+        unlike: 0/1,
+        star: 0/1,
+        favorite: 0/1
+       }}
+    });
+```
+* **TangSdk.prototype.addFavorite**  
+  > Add current app to user favorites list
+
+  **Params**  
+  - onDone: callback function
+
+  **Example**
+``` javascript
+    addFavorite(function(ret) {
+        // ret: {code: 0/-1, message: xxxx}
+    });
+```
+* **TangSdk.prototype.removeFavorite**  
+  > remove current app from user favorites list
+
+  **Params**  
+  - onDone: callback function
+
+  **Example**
+``` javascript
+    removeFavorite(function(ret) {
+        // ret: {code: 0/-1, message: xxxx}
+    });
+```
+* **TangSdk.prototype.expired**  
+  > determine whether the current link expires
+
+  **Params**  
+  - onDone: callback function
+
+  **Example**
+``` javascript
+    expired(function(ret) {
+        if(ret.code !== 0) {
+            //error handler
+            return;
+        }
+        if(ret.data === true) {
+            //expired
+        }
+        else {
+           //normal 
+       }
+    });
+```
+* **TangSdk.prototype.restartGame**  
+  > restart game, The server deletes the score and time information on the link 
+
+  **Params**  
+  *NONE*
+
+  **Example**
+``` javascript
+    restartGame();
+```
+* **TangSdk.prototype.saveTeamScore**  
+  > save team score  
+
+  **Params**  
+   - score: team score
+   - onDone: callback function
+
+  **Example**
+``` javascript
+    saveTeamScore(1000, function(ret) {
+       // ret: {code: 0/-1, message: xxxx}
+   });
+```
+* **TangSdk.prototype.getTeamMaxScore**  
+  > get current team highest score  
+
+  **Params**  
+   - onDone: callback function
+
+  **Example**
+``` javascript
+    getTeamMaxScore(function(ret) {
+       // ret: {code: 0/-1, message: xxxx, data: 100}
+   });
+```
+* **TangSdk.prototype.listTeamRank**  
+  > list team rank  
+
+  **Params**  
+   - date: toDateString, etc: Date.toDateString()
+   - limit:  limit return number
+   - onDone: callback function
+
+  **Example**
+``` javascript
+    listTeamRank(Date.toDateString(), 10, function(ret) {
+       // ret: {code: 0/-1, message: xxxx, data: [
+      {userid: 'xxx', name: 'xxx', image: 'xxx', gender: 'xxx', maxScore: 'xxx'}
+    ]}
+   });
+```
