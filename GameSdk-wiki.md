@@ -154,7 +154,7 @@
   > Judging whether the user is logged in
 
   **Params**  
-    NONE
+    - onDone: callback function
 
   **Return**
 ```javascript
