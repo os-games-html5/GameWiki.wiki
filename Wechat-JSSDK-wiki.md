@@ -28,4 +28,12 @@ wx.config({
 ### 5. 服务端获取配置信息
 这是整个过程相对关键的一步，你必须要缓存好两个token: `jsapi_ticket`以及`access_token`。`access_token`有效时间为2个小时。向微信服务器请求频率限制为：__每天2000次__。微信还有其他一些参数的频率限制，你可以[看这里。](http://mp.weixin.qq.com/wiki/0/2e2239fa5f49388d5b5136ecc8e0e440.html)
 下面来说说获取配置信息的具体步骤：
+
 ![get config uml](http://osgames1.b0.upaiyun.com/games/Linchen/images/wechat-wiki2.png)
+
+来看看服务器端是怎么处理的：
+
+`nodejs`服务器端
+
+
+`php`服务器端
