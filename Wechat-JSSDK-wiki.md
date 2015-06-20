@@ -589,5 +589,5 @@ echo json_encode($signPackage);
 - [2] 各种SNS组件支持
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;打开[TangIDE](www.tangide.com)在左侧控件栏，_SNS控件_选择想要的组件直接拖入你需要调用的场景即可。 
 
-
+---
 __ps: 如果在使用以上代码或者demo运行过程中出现了问题，请直接提issue或者直接共享代码:)__
