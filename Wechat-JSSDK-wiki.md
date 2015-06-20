@@ -1,4 +1,4 @@
-  这篇`wiki`主要来说说微信JSSDK的一些配置和使用，包括从前端sdk文件引入到服务器端和微信服务器的交互。另外Tangide已经把一些工作做好了，我会简要说一说怎么把它用起来。在开发的过程中主要参考了[微信官方开发文档](http://mp.weixin.qq.com/wiki/7/aaa137b55fb2e0456bf8dd9148dd613f.html#.E6.AD.A5.E9.AA.A4.E4.B8.80.EF.BC.9A.E7.BB.91.E5.AE.9A.E5.9F.9F.E5.90.8D)，由于微信提供的功能略多，我会定期更新文档，如果你已经熟悉了微信JSSDK的开发流程可以直接跳过前面的步骤，直接跳转到Tangide与微信JSSDK的使用结合 ：）。
+&ensp;&ensp;&ensp;&ensp;这篇`wiki`主要来说说微信JSSDK的一些配置和使用，包括从前端sdk文件引入到服务器端和微信服务器的交互。另外Tangide已经把一些工作做好了，我会简要说一说怎么把它用起来。在开发的过程中主要参考了[微信官方开发文档](http://mp.weixin.qq.com/wiki/7/aaa137b55fb2e0456bf8dd9148dd613f.html#.E6.AD.A5.E9.AA.A4.E4.B8.80.EF.BC.9A.E7.BB.91.E5.AE.9A.E5.9F.9F.E5.90.8D)，由于微信提供的功能略多，我会定期更新文档，如果你已经熟悉了微信JSSDK的开发流程可以直接跳过前面的步骤，直接跳转到Tangide与微信JSSDK的使用结合 ：）。
 
 -----------
 ### 1. 首先得有个公众号
@@ -300,7 +300,7 @@ module.exports.create = function(opts) {
 };
 
 ```
-代码比较长, 将就看吧！需要注意的是，默认token保存在本地文件，如果有其他`cluster`需求可以自行注入函数来处理。
+代码比较长, 将就看吧！如果看过微信开发文档中的关于授权的大致流程，以上代码就没有什么问题了。需要注意的是，默认token保存在本地文件，如果有其他`cluster`需求可以自行注入函数来处理。
 
 `php`服务器端
 ```php
@@ -432,8 +432,8 @@ if(!isset($_REQUEST['url'])) {
 	exit;
 }
 
-$appID = "wxc1e1d87a10c55364";
-$appSecret = "wxc1e1d87a10c55364";
+$appID = "你的公众号appid";
+$appSecret = "你的公众号secret";
 
 $url = $_REQUEST['url'];
 $url = base64_decode($url);
@@ -450,10 +450,148 @@ echo json_encode($signPackage);
 `php`版本流程都是一样，只是语言差异罢了。
 
 ### 6.  写个demo来验证一下
+由于微信团队限制没有提供主动分享的接口，我们只能准备好要分享的数据，等到用户点击右上角的分享按钮的时候，才把我们之前准备好的数据分享出去。
+```javascript
+<!DOCTYPE HTML>
+<html>
+<head>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="pragma" content="no-cache"/>
+    <meta http-equiv="Expires" content="0" />
+    <meta http-equiv="Content-Type" content="type=text/html; charset=utf-8"/>
+    <title>wechat-jssdk demo</title>
+    <style>
+    body {
+    	text-align: center;
+    }
+    input {
+    	width: 200px;
+    	height: 80px;
+	font-size:40px;
+    }
+    </style>
+    <script type="text/javascript" src = "http://res.wx.qq.com/open/js/jweixin-1.0.0.js"></script>
+    <script type="text/javascript">
+        function get(uri) {
+            return http(uri, 'GET', null);	
+        }
+	function http(uri, method, data, headers) {
+	    alert('promise: ' + typeof Promise);
+	    return new Promise(function(resolve, reject) {
+    	    var xhr = new XMLHttpRequest();
+	    xhr.open(method, uri, true);
+	    if(headers) {
+		for(var p in headers) {
+		    xhr.setRequestHeader(p, headers[p]);
+		}
+	    }
+	    xhr.addEventListener('readystatechange', function(e) {
+		if(xhr.readyState === 4) {
+		    if(String(xhr.status).match(/^2\d\d$/)) {
+			try {
+			    var data = JSON.parse(xhr.responseText);
+			    resolve(data);
+			}
+			catch(e) {
+			    reject(e);	
+			}
+		    }
+		    else {
+			reject(xhr);
+		    }
+		}
+	    });
+	    xhr.send(data);
+	});	
+    }
 
-### 7. Tangide与微信SDK的结合
+        function wechatShare(cfg) {
+	    var inter = setInterval(function() {
+		try {
+		    wx.config(cfg);
+		    clearInterval(inter);
+		}
+		catch(e) {
+		    console.log('wait ready');	
+		}
+	    }, 200);
+
+	    var titleItem = document.getElementById('shareTitle');
+		titleItem.onchange = function() {
+		var shareTitle = titleItem.value;
+		alert('shareTitle: ' + shareTitle);
+		wx.onMenuShareAppMessage({
+		    title: shareTitle, // 分享标题
+		    desc: 'TangIDE test onMenuShareAppMessage', // 分享描述
+		    link: window.location.href, // 分享链接
+		    imgUrl: 'http://img1.bdstatic.com/static/common/widget/search_box_home/logo/home_white_logo_0ddf152.png',
+		    type: 'link', // 分享类型,music、video或link，不填默认为link
+		    success: function () { 
+			// 用户确认分享后执行的回调函数
+		    },
+		    cancel: function () { 
+			// 用户取消分享后执行的回调函数
+		    }
+	       });
+		};
+
+		wx.ready(function() {
+		/*
+			wx.onMenuShareAppMessage({
+			title: '1234567', // 分享标题
+			desc: 'TangIDE test onMenuShareAppMessage', // 分享描述
+			link: window.location.href, // 分享链接
+			imgUrl: 'http://img1.bdstatic.com/static/common/widget/search_box_home/logo/home_white_logo_0ddf152.png',
+			type: 'link', // 分享类型,music、video或link，不填默认为link
+			success: function () { 
+				// 用户确认分享后执行的回调函数
+			},
+			cancel: function () { 
+				// 用户取消分享后执行的回调函数
+			}
+			});
+		*/
+		});
+
+		wx.error(function(res) {
+
+		});
+		}
+
+	function regConfig() {
+	    var uri = 'http://www.i5r.com.cn/weixin/php/json_config.php' +
+				'?url=' + window.btoa(location.href);
+	    get(uri).then(function(data) {
+	        data.debug = true;
+		wechatShare(data);
+	    }).catch(function(err) {
+	    	alert('request error:' + err);	
+	    });
+	}
+
+	window.onload = function() {
+		setTimeout(regConfig, 600);
+	};
+	</script>
+</head>
+<body>
+    <p><input placeholder="分享标题" type="text" id="shareTitle" required="required"/></p>
+</body>
+</html>
+```
+&ensp;&ensp;&ensp;&ensp;`config`信息验证后会执行ready方法，所有接口调用都必须在config接口获得结果之后，config是一个客户端的异步操作，所以如果需要在页面加载时就调用相关接口，则须把相关接口放在ready函数中调用来确保正确执行。对于用户触发时才调用的接口，则可以直接调用，不需要放在ready函数中。__所以说如果需要分享的东西不变，就直接放在ready事件处理函数去做号了(如上面demo的ready事件处理函数)，如果要分享的东西一直在变，就像demo演示的那样动态的修改要分享的`title`__。[demo演示(微信环境)](http://www.tangide.com/wechat-jssdk.html)
+
+### 7. TangIDE与微信SDK的结合
+&nbsp;&nbsp;&nbsp;&nbsp;上面的这些代码看似有点多，不过幸好强大的tangIDE已经帮我们完成很多工作了：
+- [1] 提供微信配置控件，自动完成微信JSSDK环境搭建
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;打开[TangIDE](www.tangide.com)在左侧控件栏，_SNS控件->微信设置_直接拖入你需要调用jssdk接口的场景即可。        
+- [2] 各种SNS组件支持
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;打开[TangIDE](www.tangide.com)在左侧控件栏，_SNS控件_选择想要的组件直接拖入你需要调用的场景即可。 
 
 ### TODO
-> 1. dads
-> 2. edasd
-> 3. dsaffs
+- [x] 微信分享类接口说明
+- [ ] 微信图像类接口说明
+- [ ] 微信音频类接口说明
+- [ ] 微信卡券/支付接口说明
+- [ ] 微信其他一些接口说明
