@@ -24,7 +24,7 @@ wx.config({
     jsApiList: [] // 必填，需要使用的JS接口列表，所有JS接口列表见附录2
 });
 ```
-一般来说只有是否开启调式模式由客户端决定，其他的都是通过http请求服务器获得。
+一般来说只有是否开启调式模式由客户端决定，其他的都是通过http请求服务器获得,下面我们就来看看如何从服务获取配置信息。
 ### 5. 服务端获取配置信息
 这是整个过程相对关键的一步，你必须要缓存好两个token: `jsapi_ticket`以及`access_token`。`access_token`有效时间为2个小时。向微信服务器请求频率限制为：__每天2000次__。微信还有其他一些参数的频率限制，你可以[看这里。](http://mp.weixin.qq.com/wiki/0/2e2239fa5f49388d5b5136ecc8e0e440.html)
 下面来说说获取配置信息的具体步骤：
@@ -300,7 +300,7 @@ module.exports.create = function(opts) {
 };
 
 ```
-代码比较长, 将就看吧！如果看过微信开发文档中的关于授权的大致流程，以上代码就没有什么问题了。需要注意的是，默认token保存在本地文件，如果有其他`cluster`需求可以自行注入函数来处理。
+&nbsp;&nbsp;&nbsp;&nbsp;代码比较长,将就看吧！如果看过微信开发文档中的关于授权的大致流程，以上代码就没有什么问题了。需要注意的是，默认token保存在本地文件，如果有其他`cluster`需求可以自行注入函数来处理。
 
 `php`服务器端
 ```php
@@ -588,3 +588,6 @@ echo json_encode($signPackage);
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;打开[TangIDE](www.tangide.com)在左侧控件栏，_SNS控件->微信设置_直接拖入你需要调用jssdk接口的场景即可。        
 - [2] 各种SNS组件支持
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;打开[TangIDE](www.tangide.com)在左侧控件栏，_SNS控件_选择想要的组件直接拖入你需要调用的场景即可。 
+
+
+__ps: 如果在使用以上代码或者demo运行过程中出现了问题，请直接提issue或者直接共享代码:)__
