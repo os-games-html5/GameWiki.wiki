@@ -1,4 +1,4 @@
-  这篇`wiki`主要来说说微信JSSDK的一些配置和使用说明，包括从前端sdk文件引入到服务器端和微信服务器的交互。另外Tangide已经把一些工作做好了，我会简要说一说怎么把它用起来。在开发的过程中主要参考了[微信官方开发文档](http://mp.weixin.qq.com/wiki/7/aaa137b55fb2e0456bf8dd9148dd613f.html#.E6.AD.A5.E9.AA.A4.E4.B8.80.EF.BC.9A.E7.BB.91.E5.AE.9A.E5.9F.9F.E5.90.8D)，由于微信提供的功能略多，我会定期更新文档，如果你已经熟悉了微信JSSDK的开发流程可以直接跳过前面的步骤，直接跳转到Tangide与微信JSSDK的使用结合 ：）。
+  这篇`wiki`主要来说说微信JSSDK的一些配置和使用，包括从前端sdk文件引入到服务器端和微信服务器的交互。另外Tangide已经把一些工作做好了，我会简要说一说怎么把它用起来。在开发的过程中主要参考了[微信官方开发文档](http://mp.weixin.qq.com/wiki/7/aaa137b55fb2e0456bf8dd9148dd613f.html#.E6.AD.A5.E9.AA.A4.E4.B8.80.EF.BC.9A.E7.BB.91.E5.AE.9A.E5.9F.9F.E5.90.8D)，由于微信提供的功能略多，我会定期更新文档，如果你已经熟悉了微信JSSDK的开发流程可以直接跳过前面的步骤，直接跳转到Tangide与微信JSSDK的使用结合 ：）。
 
 -----------
 ### 1. 首先得有个公众号
@@ -33,7 +33,273 @@ wx.config({
 
 来看看服务器端是怎么处理的：
 
-`nodejs`服务器端
+`nodejs`服务器端：
+```javascript
+var fs = require('fs');
+var path = require('path');
+var urlParser = require('url');
+var TokenManager = require('./token_manager');
 
+var Handler = function() {
+};
+
+Handler.doit = function(req, res) {
+    try {
+        var query = urlParser.parse(req.url, true).query;
+        if(!query || !query.url) {
+            throw new Error('invalid params');
+        }
+        var realUrl= atob(decodeURI(query.url));
+    }
+    catch(e) {
+        res.status(401).json({code: -1, message: e});
+        res.end();
+        return;
+    }
+    Handler.tokens.getJsApiTicket(realUrl, function(err, config) {
+        if(!!err) {
+           res.status(500).json({code: -1, message: err});
+        }
+        else {
+           res.status(200).json({code: 0, message: 'success', data: config});
+        }
+        res.end();
+    });
+};
+
+Handler.init = function(app, express, config) {
+    Handler.opts = {
+        appid: config.appid,
+        secret:config.secret
+    };
+    Handler.tokens = TokenManager.create(opts);
+    app.post('/weixin/get-config.php', Handler.doit);
+};
+
+module.exports = Handler;
+
+//////////////////////////////////////////////////////////////////////////////
+//token manager
+
+var TokenManager = function(opts) {
+    this.opts = opts;
+    if(!opts.appid || !opts.secret) {
+        thow new Error('appid and secret should not be empty!!!');
+    }
+    var tokenPath = path.join(__dirname, 'tokens.json');
+    this.loadToken = opts.loadToken || function(type, cb) {
+        fs.readFile(tokenPath, 'utf8', function(err, data) {
+            if(!!err) {
+                return cb(err);
+            }
+            try {
+                data = data || JSON.stringify({});
+                data = JSON.parse(data);
+            }
+            catch(e) {
+               return cb(e);
+            }
+            cb(null, data[type] || {});
+        });
+    };
+    this.saveToken = opts.saveToken || function(token, cb) {
+        fs.readFile(tokenPath, 'utf8', function(err, data) {        
+            if(!!err) {
+                return cb(err);
+            }
+            data = data || {};
+            var type = Object.keys(token)[0];
+            data[type] = token[type];
+            fs.writeFile(tokenPath, JSON.stringify(data), cb);
+        });
+    };
+};
+
+var isValid = function() {
+    return !!this.token && (new Date().getTime()) < this.expireTime;
+};
+
+var load = function(stream, cb) {
+    var chunks = [];
+    stream.on('data', function(chunk) {
+        chunks.push(chunk);
+    });
+    stream.on('error', function(err) {
+        cb(err);
+    });
+    stream.on('end', function() {
+        cb(null, Buffer.concat(chunks));
+    });
+};
+
+var request = function(url, cb) {
+    require('https').get(url, function(res) {
+        load(res, cb);
+    }).on('error', function(err) {
+        cb(err);
+    });
+};
+
+var wrapper = function(cb) {
+    return function(err, rawData) {
+         cb = cb || function() {};
+         if(!!err) {
+             return cb(err);
+         }
+         try {
+             var data = rawData.toString('utf-8');
+             data = JSON.parse(data);
+         }
+         catch(err) {
+              return cb(err);
+         }
+         if(data && data.errcode) {
+              err = new Error(data.errmsg);
+              err.name = 'WeChatAPIError';
+              err.code = data.errcode;
+              return cb(err, data);
+         }
+         cb(null, data);
+    };
+};
+
+TokenManager.prototype.getAccessToken = function(cb) {
+    var self = this;
+    this.loadToken('accessToken', function(err, token) {
+         if(err) {
+            cb(err);
+         }
+         else if(isValid.call(token)) {
+            cb(null, token.token);
+         }
+         else {
+              var url = 'https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential' +
+                        this.opts.appid + this.opts.secret;
+              request(url, wrapper(function(err, data) {
+                  if(err) {
+                      return cb(err);
+                  }
+                  console.assert(data && data.token);
+                  var expireTime = (new Date().getTime()) + (data.expires_in - 10) * 1000;
+                  var token = {
+                      accessToken: {
+                          'token': data.token,
+                          'expireTime': expireTime
+                      }
+                  };
+                  self.saveToken(token, function(err) {
+                       if(err) {
+                           return cb(err);
+                       }
+                       cb(null, data.token);
+                  });
+              });
+         }
+    });
+};
+
+TokenManager.prototype.getJsApiTicket = function(cb) {
+    var self = this;
+    this.loadToken('jsApiTicket', function(err, token) {
+         if(err) {
+            cb(err);
+         }
+         else if(isValid.call(token)) {
+            cb(null, token.token);
+         }
+         else {
+              self.getAccessToken(function(err, token) {
+              if(err) {
+                  return cb(err);
+              }
+              console.assert(token);
+              var url = 'https://api.weixin.qq.com/cgi-bin/ticket/getticket?type=jsapi&access_token=' + token;
+              request(url, wrapper(function(err, data) {
+                  if(err) {
+                      return cb(err);
+                  }
+                  console.assert(data && data.token);
+                  var expireTime = (new Date().getTime()) + (data.expires_in - 10) * 1000;
+                  var token = {
+                     jsApiTicket: {
+                          'token': data.ticket,
+                          'expireTime': expireTime
+                      }
+                  };
+                  self.saveToken(token, function(err) {
+                       if(err) {
+                           return cb(err);
+                       }
+                       cb(null, data.token);
+                  });
+              });
+         }    
+    });
+};
+
+var createNonceStr = function(length) {
+    return Math.random().toString(36).substr(2, length || 15);
+};
+
+var createTimestamp = function() {
+    return parseInt(new Date().getTime()/1000, 10) + '';
+};
+
+var crypto = require('crypto');
+
+var genSignature = function() {
+    var raw = function() {
+        var keys = Object.keys(arguments);
+        var newArgs = {};
+        keys.sort().forEach(function(key) {
+            newArgs[key.toLowerCase()] = arguments[key];
+        });
+        var str = '';
+        for(var k in newArgs) {
+            str += '&' + k + '=' + newArgs[k];
+        }
+        return str.substr(1);
+    };
+    var str = raw.apply(null, arguments);
+    return crypto.createHash('sha1').update(str).digest('hex');
+};
+
+TokenManager.prototype.getJSSDKConfig = function(url, cb) {
+    var self = this;
+
+    this.getJsApiTicket(function(err, ticket) {
+        if(err) {
+            return cb(err);
+        }
+        console.assert(ticket);     
+        var nonceStr = createNonceStr();
+        var timestamp= createTimestamp();
+        var signature= genSignature(nonceStr, timestamp, ticket, url);
+        var ret = {
+            appId: self.opts.appid,
+            nonceStr: nonceStr,
+            timestamp: timestamp,
+            signature: signature,
+            url: url,
+            jsApiList: [
+                 'checkJsApi', 'chooseImage',
+                 'previewImage', 'uploadImage',
+                 'onMenuShareTimeline', 'onMenuShareAppMessage',
+                 'onMenuShareQQ', 'onMenuShareWeibo'
+            ]
+        };
+        cb(null, ret);
+    });
+};
+
+module.exports.create = function(opts) {
+    if(!this.inst) {
+        this.inst = new TokenManager(opts);
+    }
+    return inst;
+};
+
+```
+代码比较长, 将就看吧！需要注意的是，默认token保存在本地文件，如果有其他`cluster`需求可以自行注入函数来处理。
 
 `php`服务器端
