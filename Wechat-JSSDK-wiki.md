@@ -588,10 +588,3 @@ echo json_encode($signPackage);
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;打开[TangIDE](www.tangide.com)在左侧控件栏，_SNS控件->微信设置_直接拖入你需要调用jssdk接口的场景即可。        
 - [2] 各种SNS组件支持
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;打开[TangIDE](www.tangide.com)在左侧控件栏，_SNS控件_选择想要的组件直接拖入你需要调用的场景即可。 
-
-### TODO
-- [x] 微信分享类接口说明
-- [ ] 微信图像类接口说明
-- [ ] 微信音频类接口说明
-- [ ] 微信卡券/支付接口说明
-- [ ] 微信其他一些接口说明
